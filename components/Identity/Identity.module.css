@@ -8,6 +8,7 @@
   top: clamp(1.25rem, 3vw, 2.25rem);
   left: clamp(1rem, 3vw, 2.5rem);
   z-index: 2;
+  --name-size: clamp(1.6rem, 3.2vw, 2.25rem);
   max-width: calc(100% - 2rem);
   color: var(--plaque);
   text-shadow: 0 1px 8px rgba(10, 18, 14, 0.45);
@@ -21,7 +22,7 @@
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+  font-size: var(--name-size);
   line-height: 1.05;
   font-feature-settings: "smcp";
   font-variant-caps: small-caps;
@@ -67,14 +68,16 @@
 /* ---------- The entrance (play mode only) ----------
    html[data-phase] is title → descent → settled; absent means settled.
    The inline MODE_SCRIPT sets "title" before first paint, so the first
-   frame is already the title card: the block centered and large, its lines
-   centered on each other (margin-left 50% of the block, then back by half
-   their own width). From "descent" on, those overrides drop away and the
-   block drifts up and shrinks to the corner over exactly the camera's pan
+   frame is already the title card: the name and the role large, each
+   centered on the page. From "descent" on, those overrides drop away and the
+   two lines drift up and shrink to the corner over exactly the camera's pan
    (same duration, same cubic in-out), landing as "settled" begins; then the
-   links fade in. A skip (html[data-skipped]) makes the move quick. Positions
-   are transforms off the settled corner, so the settled rules above stay
-   the only place the block's resting place is defined. */
+   links fade in. A skip (html[data-skipped]) makes the move quick.
+
+   Only transforms move, off the settled layout, which never changes: the
+   browser can glide finished lettering on its own thread while the scene
+   is busy drawing. Animating font-size instead sets the type again at every
+   size on the way, and the letters jitter. */
 
 .identity {
   --inset-x: clamp(1rem, 3vw, 2.5rem);
@@ -92,40 +95,33 @@
   --descent: 0.45s;
 }
 
-:global(html[data-mode="play"]) :is(.identity, .name, .role) {
-  transition:
-    transform var(--descent) var(--ease),
-    margin-left var(--descent) var(--ease),
-    font-size var(--descent) var(--ease);
-}
-
-/* Lines sized to their text in every phase, so their centering transform
-   (a share of their own width) eases continuously. */
+/* Sized to their text, so half of a line's own width centers it. */
 :global(html[data-mode="play"]) :is(.name, .role) {
   width: max-content;
-  max-width: 100%;
+  transition: transform var(--descent) var(--ease);
 }
 
 :global(html[data-mode="play"]) .links {
   transition: opacity 0.6s ease;
 }
 
-:global(html[data-mode="play"][data-phase="title"]) .identity {
-  transform: translate(calc(50vw - 50% - var(--inset-x)), calc(44vh - 50% - var(--inset-y)));
-}
-
-:global(html[data-mode="play"][data-phase="title"]) :is(.name, .role) {
-  max-width: none;
-  margin-left: 50%;
-  transform: translateX(-50%);
-}
-
+/* Each line's center goes to the page's center line, a little above and
+   below 44vh; both offsets are taken from where the line rests (the name at
+   the block's top, the role under it) and scale with the name. */
 :global(html[data-mode="play"][data-phase="title"]) .name {
-  font-size: clamp(2.75rem, 6.4vw, 5.25rem);
+  transform: translate(
+      calc(50vw - var(--inset-x) - 50%),
+      calc(44vh - 0.86 * var(--name-size) - var(--inset-y) - 50%)
+    )
+    scale(2.33);
 }
 
 :global(html[data-mode="play"][data-phase="title"]) .role {
-  font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+  transform: translate(
+      calc(50vw - var(--inset-x) - 50%),
+      calc(44vh + 0.95 * var(--name-size) - var(--inset-y) - 1.05 * var(--name-size) - 0.3rem - 50%)
+    )
+    scale(1.52);
 }
 
 :global(html[data-mode="play"][data-phase="title"]) .links,
@@ -159,7 +155,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .links a,
-  :global(html[data-mode="play"]) :is(.identity, .name, .role, .links) {
+  :global(html[data-mode="play"]) :is(.name, .role, .links) {
     transition: none;
   }
 }
