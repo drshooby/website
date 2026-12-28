@@ -27,27 +27,29 @@
 }
 
 /* ---------- The train ----------
-   The backdrop is a size container so the train can be drawn in the
-   prototype's train units: 1.2u, u = 1/140 of the stage height. */
+   The backdrop is a size container so the train can be drawn in units of its
+   own: 0.95u, u = 1/140 of the stage height, which keeps its carriages lower
+   than the arcade it passes. */
 .backdrop {
   container-type: size;
-  --u: calc(100cqh * 1.2 / 140);
+  --u: calc(100cqh * 0.95 / 140);
 }
 
 /* A full-width rail on the horizon. Its left edge is the locomotive's
-   anchor, carried from -0.15 to 1.15 of the width in 16s of every 34s
-   (prototype), widened as needed so the whole train (7u ahead of the
-   anchor, 19.2u behind) starts and ends off stage at any aspect. Between
-   crossings it isn't drawn at all, so the smoke stops too (visibility as a
-   fallback where keyframed display isn't supported). It starts 20s into
-   the cycle, as the prototype's clock does. */
+   anchor, carried from -0.15 to 1.15 of the width in 16s of every 90s,
+   widened as needed so the whole train (6.2u ahead of the anchor, 13.4u
+   behind) starts and ends off stage at any aspect. Rare enough to be
+   something you happened to catch, but it starts 76s into the cycle, so the
+   first one comes 14s after the page does. Between crossings it isn't drawn
+   at all, so the smoke stops too (visibility as a fallback where keyframed
+   display isn't supported). */
 .track {
   position: absolute;
   left: 0;
   bottom: 36%;
   width: 100%;
   height: 0;
-  animation: cross 34s linear -20s infinite;
+  animation: cross 90s linear -76s infinite;
   will-change: transform;
 }
 
@@ -55,53 +57,60 @@
   0% {
     display: block;
     visibility: visible;
-    transform: translateX(min(-15%, -8 * var(--u)));
+    transform: translateX(min(-15%, -7 * var(--u)));
   }
-  47.0588% /* 16s of 34s */ {
+  17.7778% /* 16s of 90s */ {
     display: block;
     visibility: visible;
-    transform: translateX(max(115%, 100% + 20 * var(--u)));
+    transform: translateX(max(115%, 100% + 14 * var(--u)));
   }
-  47.06%,
+  17.78%,
   100% {
     display: none;
     visibility: hidden;
-    transform: translateX(max(115%, 100% + 20 * var(--u)));
+    transform: translateX(max(115%, 100% + 14 * var(--u)));
   }
 }
 
+/* The town's own green, unfaded: a step nearer than the buildings. */
 .train {
   position: absolute;
-  left: calc(-19.2 * var(--u));
+  left: calc(-13.4 * var(--u));
   bottom: 0;
-  width: calc(26.2 * var(--u));
-  height: calc(4.8 * var(--u));
-  fill: #18130f;
+  width: calc(19.6 * var(--u));
+  height: calc(4.1 * var(--u));
+  fill: var(--city);
 }
 
-/* Smoke from the chimney (1.45u along, 5u up): each puff drifts back 9u and
-   up 5u while it swells from 0.5×0.4u to 2.3×1.7u radii and fades from
-   0.5, over 1/0.7 s; nine of them, evenly out of step. */
+.windows {
+  fill: color-mix(in srgb, var(--sky-horizon) 85%, var(--city));
+}
+
+/* Smoke: flat round puffs, as crisp as everything else. Each leaves the
+   chimney small, drifts back and up as it swells, and only fades at the end;
+   five of them, evenly out of step over 3s. */
 .puff {
   position: absolute;
-  left: calc(5.28 * var(--u) - 2.3 * var(--u)); /* the smokestack, near the front */
-  bottom: calc(5 * var(--u) - 1.7 * var(--u));
-  width: calc(4.6 * var(--u));
-  height: calc(3.4 * var(--u));
+  left: calc(4.5 * var(--u));
+  bottom: calc(4.1 * var(--u));
+  width: calc(1.4 * var(--u));
+  height: calc(1.4 * var(--u));
   border-radius: 50%;
-  background: radial-gradient(closest-side, #e8e3cf 55%, rgba(232, 227, 207, 0) 100%);
-  opacity: 0;
-  animation: puff 1.4286s linear infinite;
+  background: color-mix(in srgb, var(--plaque) 80%, var(--sky-horizon));
+  animation: puff 3s linear infinite;
   animation-play-state: inherit;
 }
 
 @keyframes puff {
   from {
-    transform: translate(0, 0) scale(0.217, 0.235);
-    opacity: 0.5;
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
   }
   to {
-    transform: translate(calc(-9 * var(--u)), calc(-5 * var(--u))) scale(1, 1);
+    transform: translate(calc(-9.5 * var(--u)), calc(-2.6 * var(--u))) scale(1.7);
     opacity: 0;
   }
 }
