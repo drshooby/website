@@ -80,7 +80,7 @@
   --inset-x: clamp(1rem, 3vw, 2.5rem);
   --inset-y: clamp(1.25rem, 3vw, 2.25rem);
   /* Keep in step with TIMING in components/Piazza/useEntrance.ts. */
-  --descent: 1.8s;
+  --descent: 2.2s;
   --ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
@@ -133,6 +133,28 @@
   opacity: 0;
   visibility: hidden;
   transition: none;
+}
+
+/* ---------- The link preview (dev, ?capture=card) ----------
+   Seen small, so the name is large and the links are left out. */
+
+:global(html[data-capture="card"]) .identity {
+  top: 3.25rem;
+  left: 3.75rem;
+}
+
+:global(html[data-capture="card"]) .name {
+  font-size: 4rem;
+  line-height: 0.95;
+}
+
+:global(html[data-capture="card"]) .role {
+  margin-top: 0.8rem;
+  font-size: 1.7rem;
+}
+
+:global(html[data-capture="card"]) .links {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

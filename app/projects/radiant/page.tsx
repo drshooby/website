@@ -23,7 +23,7 @@ export default function RadiantWriteup() {
 
       <h2>How It Works</h2>
       <p>
-        A user uploads a ~4 minute Valorant clip through the web interface .
+        A user uploads a ~4 minute Valorant clip through the web interface.
         From there, the pipeline takes over:
       </p>
       <ol>

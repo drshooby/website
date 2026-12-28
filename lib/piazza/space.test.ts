@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { Kind, MaxZ, N, World } from "./world";
-import { ISO_DIR, fromThree, frameFor, groupRotationY, keyAtPoint, rotPoint, toThree, unrotVec } from "./space";
+import { ISO_DIR, dropBelow, fromThree, frameFor, groupRotationY, keyAtPoint, rotPoint, toThree, unrotVec } from "./space";
 import { makeView, proj } from "./view";
 
 // Small seeded generator so the random points are the same every run.
@@ -95,6 +95,22 @@ describe("three camera", () => {
       expect(a.y).toBeCloseTo(b.y, 9);
     }
   });
+});
+
+describe("dropBelow", () => {
+  for (const [w, h] of [[1440, 900], [820, 1180], [844, 390]]) {
+    test(`hides the whole scene, flag and all, at ${w}x${h}`, () => {
+      const f = frameFor(w, h, 6);
+      const drop = dropBelow(f, h, 6);
+      for (let r = 0; r < 4; r++) {
+        const v = { ...f, theta: (r * Math.PI) / 2, zc: f.zc + drop };
+        // The highest things on screen: the flag's corners and the far tiles.
+        for (const [x, y, z] of [[1, 1, 10], [3, 3, 10], [1, 3, 10], [3, 1, 10], [12, 0, 6], [7, 0, 6], [12, 12, 5]]) {
+          expect(proj(v, x, y, z).y).toBeGreaterThanOrEqual(h - 1e-6);
+        }
+      }
+    });
+  }
 });
 
 describe("frameFor", () => {

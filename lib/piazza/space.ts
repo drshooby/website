@@ -59,10 +59,10 @@ const MARGIN = 24;
 const FLAG_HEADROOM = 2;
 const TOWER_FOOTPRINT = [1, 3]; // tower corner coordinates: voxels 1..2 (world.ts buildTower)
 
-// frameFor picks scale and vertical center so the whole scene (including the
-// tower with room for its flag) fits at every rotation. ox/oy are the
-// viewport center; the bounds are measured at unit scale and solved directly.
-export function frameFor(width: number, height: number, towerTop: number): View {
+// The scene's screen extent over all four rotations at unit scale, with the
+// tower at towerTop and room for its flag: half-width maxX, and minQ..maxQ
+// down the screen.
+function extent(towerTop: number): { maxX: number; minQ: number; maxQ: number } {
   const world = new World({ towerTop });
   const top = world.towerTop;
   let maxX = 0;
@@ -90,6 +90,21 @@ export function frameFor(width: number, height: number, towerTop: number): View 
     // Flag headroom above the tower's cap.
     for (const dx of TOWER_FOOTPRINT) for (const dy of TOWER_FOOTPRINT) take(v, dx, dy, top + 2 + FLAG_HEADROOM);
   }
+  return { maxX, minQ, maxQ };
+}
+
+// frameFor picks scale and vertical center so the whole scene fits at every
+// rotation. ox/oy are the viewport center; the extent is measured at unit
+// scale and solved directly.
+export function frameFor(width: number, height: number, towerTop: number): View {
+  const { maxX, minQ, maxQ } = extent(towerTop);
   const s = Math.min((width / 2 - MARGIN) / maxX, (height - 2 * MARGIN) / (maxQ - minQ));
   return makeView(0, s, width / 2, height / 2, -(minQ + maxQ) / 2);
+}
+
+// How far down (in units of height) the framed scene has to sit to be wholly
+// out of sight below the viewport: where the entrance starts.
+export function dropBelow(view: View, height: number, towerTop: number): number {
+  const { minQ, maxQ } = extent(towerTop);
+  return height / 2 / view.s + (maxQ - minQ) / 2;
 }

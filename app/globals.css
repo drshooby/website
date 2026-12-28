@@ -10,11 +10,20 @@
 
   /* The painting's sky and ground as one gradient, shared by the static
      stage and the live Backdrop. As in the prototype, the mid stop sits at
-     45% of the way to the horizon (0.45 × 64% = 28.8%). */
+     45% of the way to the horizon (0.45 × 64% = 28.8%). The stops between
+     the named ones ease one slope into the next (a smooth curve through the
+     same three colors): straight segments left a visible crease at mid. */
   --stage-sky: linear-gradient(
     to bottom,
     var(--sky-top) 0%,
+    #1c3a31 10%,
+    #24493a 20%,
     var(--sky-mid) 28.8%,
+    #3b674d 34%,
+    #517857 40%,
+    #6e8c63 46%,
+    #8fa270 52%,
+    #b2b97e 58%,
     var(--sky-horizon) 64%,
     var(--ground-top) 64%,
     var(--ground-bottom) 100%
@@ -118,8 +127,14 @@ html[data-mode="play"] .mainContent > #collection {
   display: none;
 }
 
-/* Dev stills (?capture=…, components/Piazza): only the painting shows. */
-html[data-capture] header,
+/* The server-rendered backdrop and atmosphere. Hidden, their loops stop. */
+html:not([data-mode="play"]) .playOnly {
+  display: none;
+}
+
+/* Dev stills (?capture=…, components/Piazza): only the painting shows, plus
+   the name on the link preview (sized in Identity.module.css). */
+html[data-capture="scene"] header,
 html[data-capture] nextjs-portal {
   display: none !important;
 }

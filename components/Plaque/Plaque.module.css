@@ -52,7 +52,6 @@
 .tech,
 .with,
 .links,
-.footer,
 .close {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -172,13 +171,6 @@
   outline-offset: 2px;
 }
 
-.footer {
-  margin: 1rem 0 0;
-  text-align: center;
-  color: var(--plaque);
-  opacity: 0.75;
-}
-
 /* ---------- On an overlay's cream sheet ---------- */
 
 /* The sheet is already card stock, so the label stops being a separate card
@@ -193,13 +185,8 @@
   margin-top: 1.75rem;
 }
 
-:global([data-sheet]) .close,
-:global([data-sheet]) .footer {
+:global([data-sheet]) .close {
   color: var(--ink);
-}
-
-:global([data-sheet]) .footer {
-  opacity: 0.6;
 }
 
 :global([data-sheet]) .close:focus-visible,

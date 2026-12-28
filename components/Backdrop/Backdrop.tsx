@@ -1,6 +1,6 @@
 // The painting's sky and ground, behind the transparent scene canvas: the
 // prototype's dusk gradient falling to a pale horizon at 64% of the height,
-// ochre ground below, and a low dark city on the horizon. The city is drawn
+// ochre ground below, and a few far buildings on the horizon. They are drawn
 // in "u" units (1/140 of the stage height, as in the prototype) so its
 // proportions hold at any aspect ratio.
 //
@@ -14,42 +14,35 @@
 
 import styles from "./Backdrop.module.css";
 
-type Block = [x: number, h: number, w: number];
+// An arched opening standing on the horizon, left edge at x. In an evenodd
+// path it cuts through to the sky.
+const arch = (x: number, w: number, h: number, base = 0) =>
+  `M${x} ${base}V${w / 2 - h}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${base}Z`;
 
-// Two clusters, left and right of the piazza: [x, height, width] in u,
-// plus an optional dome [cx, r] sitting on the horizon.
-const LEFT: { blocks: Block[]; dome?: [number, number] } = {
-  blocks: [
-    [0, 5, 6],
-    [6.7, 3, 12],
-    [15.6, 8, 4],
-    [19.6, 4, 10],
-  ],
-  dome: [25.7, 3],
-};
-const RIGHT: { blocks: Block[] } = {
-  blocks: [
-    [0, 6, 8],
-    [9, 9, 3],
-    [17.9, 4, 14],
-    [40.3, 5, 6],
-    [49.3, 3, 10],
-  ],
-};
+// Two far groups, left and right of the piazza, in u with the horizon at
+// y = 0: a long arcade ending in a bell tower; a low villa and, off by
+// itself, a chimney. Few, each one nameable, with air between them: the
+// piazza's own arches seen from a long way off.
+const LEFT = [
+  "M0.5 0V-4.6H27.5V0Z",
+  "M0 -4.6H28V-5.1H0Z",
+  ...Array.from({ length: 8 }, (_, i) => arch(1.6 + i * 3.2, 2, 3.4)),
+  "M29.5 0V-8H33.5V0Z",
+  "M29 -8H34V-8.5H29Z",
+  arch(30.9, 1.2, 7.2, -5.6),
+].join("");
+const RIGHT = [
+  "M0.6 0V-3.6H14.6V0Z",
+  "M0 -3.6L7.6 -5.8L15.2 -3.6Z",
+  ...[0, 1, 2].map((i) => arch(2.8 + i * 3.9, 1.8, 2.7)),
+  "M28 0L28.4 -8.5H29.8L30.2 0Z",
+  "M28.1 -8.5H30.1V-9H28.1Z",
+].join("");
 
-function City({ blocks, dome, className }: { blocks: Block[]; dome?: [number, number]; className: string }) {
-  const width = Math.max(...blocks.map(([x, , w]) => x + w), dome ? dome[0] + dome[1] : 0);
+function City({ d, width, className }: { d: string; width: number; className: string }) {
   return (
     <svg className={className} viewBox={`0 -9 ${width} 9`} aria-hidden="true" focusable="false">
-      {blocks.map(([x, h, w]) => (
-        <rect key={x} x={x} y={-h} width={w} height={h} />
-      ))}
-      {dome && (
-        <>
-          <circle cx={dome[0]} cy={-4} r={dome[1]} />
-          <rect x={dome[0] - dome[1]} y={-4} width={dome[1] * 2} height={4} />
-        </>
-      )}
+      <path fillRule="evenodd" d={d} />
     </svg>
   );
 }
@@ -117,8 +110,8 @@ function Train() {
 export function Backdrop() {
   return (
     <div className={styles.backdrop} aria-hidden="true">
-      <City className={styles.cityLeft} {...LEFT} />
-      <City className={styles.cityRight} {...RIGHT} />
+      <City className={styles.cityLeft} d={LEFT} width={34} />
+      <City className={styles.cityRight} d={RIGHT} width={30.2} />
       <Train />
     </div>
   );

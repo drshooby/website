@@ -5,15 +5,17 @@
   background: var(--stage-sky);
 }
 
-/* City clusters stand on the horizon (64% down). 9u tall, u = 1/140 of the
-   height; width follows from the viewBox. */
+/* The far buildings stand on the horizon (64% down). 9u tall, u = 1/140 of
+   the height; width follows from the viewBox. Faded a third of the way into
+   the horizon's light, as distance does, so they stay behind the piazza and
+   the dark train reads against them. */
 .cityLeft,
 .cityRight {
   position: absolute;
   bottom: 36%;
   height: calc(100% * 9 / 140);
   width: auto;
-  fill: var(--city);
+  fill: color-mix(in srgb, var(--city) 68%, var(--sky-horizon));
 }
 
 .cityLeft {
@@ -21,7 +23,7 @@
 }
 
 .cityRight {
-  left: 72%;
+  right: 4%;
 }
 
 /* ---------- The train ----------

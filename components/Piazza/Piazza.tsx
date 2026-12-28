@@ -8,15 +8,18 @@
 // Everything per frame (walking, turning) lives in the Game and is read by
 // the Scene; React only hears about events.
 //
-// Per mode: play mounts the interactive scene over the whole viewport;
-// painting mounts the same scene as a living, untouchable painting in
-// #stage; fallback mounts nothing (#stage shows the static image). A mode
+// Per mode: play mounts the interactive scene over the whole viewport,
+// between the backdrop and the atmosphere the page already has in its HTML
+// (app/page.tsx); painting mounts the same scene, with its own of both, as a
+// living, untouchable painting in #stage; fallback mounts nothing (#stage shows the static image). A mode
 // change at runtime closes any overlay and remounts the scene; a scene
 // failure (SceneBoundary) drops to fallback for the rest of the visit.
 //
 // Dev only: ?capture=scene renders the painting committed as
-// public/piazza.webp (the fallback stage; scripts/stills.sh regenerates
-// it): no UI, no entrance, no tutorial. Ignored in production builds.
+// public/piazza.webp (the fallback stage), and ?capture=card the link
+// preview, app/opengraph-image.jpg: the same with the name on it.
+// scripts/stills.sh regenerates both. No UI, no entrance, no tutorial.
+// Ignored in production builds.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -39,12 +42,13 @@ import { useEntrance } from "./useEntrance";
 const Scene = dynamic(() => import("@/components/Scene").then((m) => m.Scene), { ssr: false });
 
 const MESSAGE_MS = 3500; // how long the cat's line stays up
+const GUIDE_MS = 700; // the piazza rests this long before the guide speaks up
 
-type Capture = "scene";
+type Capture = "scene" | "card";
 function readCapture(): Capture | null {
   if (process.env.NODE_ENV === "production" || typeof window === "undefined") return null;
   const c = new URLSearchParams(window.location.search).get("capture");
-  return c === "scene" ? c : null;
+  return c === "scene" || c === "card" ? c : null;
 }
 
 function hasWebGL(): boolean {
@@ -115,6 +119,13 @@ export function Piazza() {
   const [capture] = useState(readCapture);
   const entrance = useEntrance(mode, capture !== null);
   const settled = entrance.phase === "settled";
+  // After an entrance, a beat to look around before the waypoint appears.
+  const [rested, setRested] = useState(settled);
+  useEffect(() => {
+    if (!settled || rested) return;
+    const t = setTimeout(() => setRested(true), GUIDE_MS);
+    return () => clearTimeout(t);
+  }, [settled, rested]);
 
   // The waypoint tutorial. Every step change is remembered at once.
   const [step, setStep] = useState<TutorialStep>(memory?.tutorial ?? "done");
@@ -242,10 +253,10 @@ export function Piazza() {
   const goRadiant = useCallback(() => onLandmark(radiant), [onLandmark, radiant]);
   const waypoint = useMemo(
     () =>
-      settled && !capture && step === "radiant" && radiant >= 0
+      rested && !capture && step === "radiant" && radiant >= 0
         ? { landmark: radiant, onGo: goRadiant, onDismiss: dismiss }
         : null,
-    [settled, capture, step, radiant, goRadiant, dismiss],
+    [rested, capture, step, radiant, goRadiant, dismiss],
   );
 
   // A still hides the page's own UI (the identity, Next's dev badge).
@@ -271,29 +282,20 @@ export function Piazza() {
       <>
         <Backdrop />
         <SceneBoundary key={mode} onFallback={fail}>
-          <Scene game={game} interactive={false} version={version} />
+          <Scene game={game} interactive={false} roomy version={version} />
         </SceneBoundary>
         <Atmosphere />
       </>
     );
   }
 
-  if (capture) {
-    return (
-      <>
-        <Backdrop />
-        <Scene game={game} interactive version={version} onReady={entrance.sceneReady} />
-        <Atmosphere />
-      </>
-    );
-  }
+  if (capture) return <Scene game={game} interactive roomy={capture === "scene"} version={version} onReady={entrance.sceneReady} />;
 
   const title = plaque === null ? undefined : game.world.landmarks[plaque]?.title;
   const entry = title === undefined ? undefined : entryForLandmark(title);
 
   return (
     <>
-      <Backdrop />
       <Controls
         onTurn={onTurn}
         onOpenCollection={openCollection}
@@ -313,7 +315,7 @@ export function Piazza() {
         <Scene
           game={game}
           interactive
-          entranceOffset={entrance.offset}
+          entrance={entrance.pose}
           version={version}
           onReady={entrance.sceneReady}
           waypoint={waypoint}
@@ -326,7 +328,6 @@ export function Piazza() {
           covered={plaque !== null || collectionOpen}
         />
       </SceneBoundary>
-      <Atmosphere />
 
       <Overlay open={plaque !== null} onClose={closePlaque} label={title ?? "Plaque"}>
         {/* Closes only from its close button, Esc, or a click outside the
