@@ -49,9 +49,9 @@ function City({ d, width, className }: { d: string; width: number; className: st
 // The train in its own units (0.95u), drawn from its anchor x = 0 at the back
 // of the cab, on the horizon y = 0, running toward +x: a cab, a boiler and a
 // chimney, then two carriages. It belongs to the town, so it's drawn like it:
-// one flat shape, no fittings, and little arches for windows. Those are
-// filled with sky rather than cut out, so the arcade passing behind doesn't
-// clutter them.
+// one flat shape, no fittings. The windows are a row of small squares set
+// high (arches there read as doorways), filled with sky rather than cut out,
+// so the arcade passing behind doesn't clutter them.
 const box = (x: number, w: number, top: number, base = -0.5) => `M${x} ${base}V${top}H${x + w}V${base}Z`;
 const CARS = [-13.4, -6.9];
 const TRAIN = [
@@ -62,8 +62,8 @@ const TRAIN = [
   box(4.8, 0.8, -4.1),
 ].join("");
 const WINDOWS = [
-  ...CARS.flatMap((x) => [0.75, 2.5, 4.25].map((dx) => arch(x + dx, 1, 1.45, -1.3))),
-  arch(0.65, 1.1, 1.5, -1.9),
+  ...CARS.flatMap((x) => [0.6, 1.9, 3.2, 4.5].map((dx) => box(x + dx, 0.9, -2.8, -1.95))),
+  box(0.65, 1.1, -3.4, -2.35),
 ].join("");
 const WHEELS = [-12.1, -8.7, -5.6, -2.2, 1.2, 3.2, 5.1];
 const PUFFS = 5;
