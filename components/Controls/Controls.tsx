@@ -1,7 +1,8 @@
 "use client";
 
 // The piazza's controls, all real HTML over the canvas: the always-visible
-// hint with its turn buttons (bottom left), The Collection (top right), and
+// hint with its turn buttons (bottom left; worded for touch, with buttons a
+// finger can hit, where that's the pointer), The Collection (top right), and
 // a keyboard route to every landmark ("Walk to …", hidden until focused).
 // Q / ArrowLeft and E / ArrowRight turn the world; the parent decides
 // whether a turn is allowed (never while an overlay is open). DOM order is
@@ -66,7 +67,8 @@ export function Controls({
       </button>
 
       <p className={styles.hint} data-waypoint={waypointOnTurn || undefined}>
-        click to walk · q / e or{" "}
+        <span className={styles.mouse}>click to walk · q / e or </span>
+        <span className={styles.touch}>tap to walk · </span>
         <span className={styles.turns}>
           <button type="button" className={styles.turn} aria-label="Turn the world left" onClick={() => onTurn(-1)}>
             ⟲

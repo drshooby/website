@@ -22,7 +22,8 @@ import { Html } from "@react-three/drei";
 import { EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { catWorldPos } from "@/lib/piazza/cat";
-import { ISO_DIR, frameFor, groupRotationY, toThree } from "@/lib/piazza/space";
+import type { EntrancePose } from "@/lib/piazza/entrance";
+import { ISO_DIR, dropBelow, frameFor, groupRotationY, toThree } from "@/lib/piazza/space";
 import { MaxZ, N } from "@/lib/piazza/world";
 import type { Game, GameEvent } from "@/lib/piazza/game";
 import { CatMesh } from "./CatMesh";
@@ -38,8 +39,12 @@ import styles from "./Scene.module.css";
 export type SceneProps = {
   game: Game;
   interactive: boolean;
-  // World units added to the camera target's height (the entrance pan).
-  entranceOffset?: React.MutableRefObject<number>;
+  // Where the entrance has the piazza (lib/piazza/entrance.ts), read each
+  // frame. A new object for every step, so a change is easy to spot.
+  entrance?: React.MutableRefObject<EntrancePose>;
+  // Frame for the tallest tower instead of today's, leaving sky above it: for
+  // stages shorter than the page, where the name sits over the scene.
+  roomy?: boolean;
   // Bump after game.growTower() to rebuild the voxels.
   version?: number;
   // Interactive scenes only. Events from game.tick, each frame there are any.
@@ -63,25 +68,29 @@ export type SceneProps = {
 
 const CAMERA_DISTANCE = 50;
 
-// Frames the scene per space.ts: zoom from frameFor (sized for the tallest
-// tower, so the camera never jumps as it grows), target at the world's
-// center at height zc, camera along ISO_DIR.
-function Rig({ entranceOffset }: { entranceOffset?: React.MutableRefObject<number> }) {
+// Frames the scene per space.ts: zoom from frameFor, sized for the tower as
+// it stands today unless `roomy` (it only grows while the tab is hidden, so
+// nobody sees the camera step back), target at the world's center at height zc, camera along
+// ISO_DIR. During the entrance the target sits higher, so the piazza starts
+// below the frame.
+function Rig({ towerTop, entrance }: { towerTop: number; entrance?: React.MutableRefObject<EntrancePose> }) {
   const camera = useThree((s) => s.camera);
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
   const target = useRef(new THREE.Vector3());
+  const below = useRef(0);
 
   useLayoutEffect(() => {
-    const view = frameFor(width, height, MaxZ - 2);
+    const view = frameFor(width, height, towerTop);
+    below.current = dropBelow(view, height, towerTop);
     target.current.set(...toThree({ x: N / 2, y: N / 2, z: view.zc }));
     camera.zoom = view.s * Math.sqrt(1.5);
     camera.updateProjectionMatrix();
-  }, [camera, width, height]);
+  }, [camera, width, height, towerTop]);
 
   useFrame(() => {
     const t = target.current;
-    const dy = entranceOffset?.current ?? 0;
+    const dy = (entrance?.current.drop ?? 0) * below.current;
     camera.up.set(0, 1, 0);
     camera.position.set(
       t.x + ISO_DIR[0] * CAMERA_DISTANCE,
@@ -100,6 +109,21 @@ const CENTER = new THREE.Vector3(0, MaxZ / 2, 0);
 const SUN_DISTANCE = 30;
 const SUN_POS = CENTER.clone().addScaledVector(SUN3, SUN_DISTANCE);
 const R = 11;
+
+// The sun finds a hairline gap past the back terrace's corner and draws a
+// bright sliver along the foot of the piazza's front face: correct, but it
+// reads as a glitch. An unseen shade, continuing the terrace's underside a
+// little past its edge, closes the gap.
+const SHADE = toThree({ x: 12.05, y: 3, z: 5 });
+
+function Shade() {
+  return (
+    <mesh castShadow position={SHADE} rotation-x={-Math.PI / 2} raycast={() => null}>
+      <planeGeometry args={[0.3, 2]} />
+      <meshBasicMaterial colorWrite={false} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
 
 function Sunlight({ mapSize }: { mapSize: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
@@ -216,6 +240,7 @@ type InteractiveProps = Pick<
 
 function Piazza3D({
   game,
+  entrance,
   version,
   interactive,
   canInput,
@@ -225,10 +250,18 @@ function Piazza3D({
   waypoint,
   speech,
   live,
-}: { game: Game; version: number; interactive: boolean; live: boolean } & InteractiveProps) {
+}: {
+  game: Game;
+  entrance?: React.MutableRefObject<EntrancePose>;
+  version: number;
+  interactive: boolean;
+  live: boolean;
+} & InteractiveProps) {
   const group = useRef<THREE.Group>(null);
+  // The entrance's turn is only for show: the game itself is already at rest.
+  const theta = () => game.theta - ((entrance?.current.turn ?? 0) * Math.PI) / 2;
   useFrame(() => {
-    if (group.current) group.current.rotation.y = groupRotationY(game.theta);
+    if (group.current) group.current.rotation.y = groupRotationY(theta());
   });
 
   // The pointer cursor: over a walkable tile or a landmark, while input is on.
@@ -253,7 +286,8 @@ function Piazza3D({
 
   const voxels = <Voxels world={game.world} version={version} />;
   return (
-    <group ref={group} rotation-y={groupRotationY(game.theta)}>
+    <group ref={group} rotation-y={groupRotationY(theta())}>
+      <Shade />
       <Sunlight mapSize={interactive ? 2048 : 1024} />
       {interactive ? (
         <Picker game={game} canInput={allowed} onHoverNode={onHoverNode}>
@@ -284,6 +318,7 @@ function Piazza3D({
       {interactive && live && waypoint && game.world.landmarks[waypoint.landmark] && (
         <Waypoint
           landmark={game.world.landmarks[waypoint.landmark]}
+          towerTop={game.world.towerTop}
           onGo={waypoint.onGo}
           onDismiss={waypoint.onDismiss}
         />
@@ -296,7 +331,7 @@ function Piazza3D({
 // An interactive scene on frameloop "demand" (reduced motion, or covered by
 // an overlay) still has to move whenever something in it moves. This asks
 // for frames: every frame while the game is busy (a walk, a turn) or the
-// entrance offset is changing, and for a short tail after that (the legs
+// entrance is moving, and for a short tail after that (the legs
 // settle, the yaw eases) and after any input (the hover highlight, the
 // cat's glance, a click or key that starts a walk or a turn, a label React
 // is about to mount). On "always" it asks for nothing new.
@@ -305,7 +340,7 @@ const INPUTS = ["pointermove", "pointerdown", "pointerup", "click", "keydown", "
 
 function KeepDrawing({
   game,
-  entranceOffset,
+  entrance,
   hoverLandmark,
   waypoint,
   speech,
@@ -313,7 +348,7 @@ function KeepDrawing({
   version,
 }: {
   game: Game;
-  entranceOffset?: React.MutableRefObject<number>;
+  entrance?: React.MutableRefObject<EntrancePose>;
   hoverLandmark?: number | null;
   waypoint?: SceneProps["waypoint"];
   speech?: string | null;
@@ -322,7 +357,7 @@ function KeepDrawing({
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const until = useRef(0);
-  const lastOffset = useRef<number | null>(null);
+  const lastPose = useRef<EntrancePose | undefined>(undefined);
   const extend = useCallback(() => {
     until.current = Math.max(until.current, performance.now() + TAIL_MS);
     invalidate();
@@ -338,9 +373,9 @@ function KeepDrawing({
     extend();
   }, [extend, hoverLandmark, waypoint, speech, live, version]);
   useFrame(() => {
-    const offset = entranceOffset?.current ?? 0;
-    if (game.busy || offset !== lastOffset.current) {
-      lastOffset.current = offset;
+    const pose = entrance?.current;
+    if (game.busy || pose !== lastPose.current) {
+      lastPose.current = pose;
       until.current = Math.max(until.current, performance.now() + TAIL_MS);
     }
     if (performance.now() < until.current) invalidate();
@@ -398,7 +433,8 @@ const markDecorative = ({ gl }: { gl: THREE.WebGLRenderer }) => gl.domElement.se
 export function Scene({
   game,
   interactive,
-  entranceOffset,
+  entrance,
+  roomy = false,
   version = 0,
   onEvents,
   onReady,
@@ -445,12 +481,12 @@ export function Scene({
         <ambientLight color={AMBIENT} intensity={1} />
         <Ticker game={game} onEvents={onEvents} />
         <Ready onReady={ready} />
-        <Rig entranceOffset={entranceOffset} />
-        <Piazza3D game={game} version={version} interactive={interactive} live={live} {...rest} />
+        <Rig towerTop={roomy ? MaxZ - 2 : game.world.towerTop} entrance={entrance} />
+        <Piazza3D game={game} entrance={entrance} version={version} interactive={interactive} live={live} {...rest} />
         {interactive && (
           <KeepDrawing
             game={game}
-            entranceOffset={entranceOffset}
+            entrance={entrance}
             hoverLandmark={rest.hoverLandmark}
             waypoint={rest.waypoint}
             speech={rest.speech}

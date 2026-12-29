@@ -9,23 +9,26 @@ import { useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { frameFor, toThree } from "@/lib/piazza/space";
-import { MaxZ, type Landmark } from "@/lib/piazza/world";
+import type { Landmark } from "@/lib/piazza/world";
 import { WaypointMark } from "./WaypointMark";
 
 const ABOVE = 1.6;
 
 type WaypointProps = {
   landmark: Landmark;
+  towerTop: number; // what the rig frames the scene for
   onGo(): void;
   onDismiss(): void;
 };
 
-export function Waypoint({ landmark, onGo, onDismiss }: WaypointProps) {
+export function Waypoint({ landmark, towerTop, onGo, onDismiss }: WaypointProps) {
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
   // Screen pixels per world unit of height: the rig's zoom is s·√1.5 and a
   // vertical unit foreshortens by √(2/3) along the isometric view, so s.
-  const s = useMemo(() => frameFor(width, height, MaxZ - 2).s, [width, height]);
+  const s = useMemo(() => frameFor(width, height, towerTop).s, [width, height, towerTop]);
+  // The Scene only ever renders in the browser, so this can just ask.
+  const verb = window.matchMedia("(pointer: coarse)").matches ? "tap" : "click";
   const { on } = landmark;
   const at = toThree({ x: on.x + 0.5, y: on.y + 0.5, z: on.z + 1 + landmark.height + ABOVE });
   // From the diamond's lower tip down to just above the prop.
@@ -33,7 +36,7 @@ export function Waypoint({ landmark, onGo, onDismiss }: WaypointProps) {
   return (
     <Html position={at} zIndexRange={[1, 0]}>
       <WaypointMark
-        label={`${landmark.title} · click to walk`}
+        label={`${landmark.title} · ${verb} to walk`}
         tether={tether}
         side="right"
         onGo={onGo}

@@ -6,7 +6,7 @@
 // matches the world's.
 //
 // Each reacts once when clicked, so the click registers before the cat gets
-// there: the column shudders, the veiled figure sways, the doorway blinks,
+// there: the column shudders, the mannequin sways, the doorway blinks,
 // the bananas hop, the easel's canvas swings. Off under reduced motion.
 
 import { useEffect, useMemo, useRef } from "react";
@@ -157,10 +157,40 @@ function Column({ poke }: { poke: Poke }) {
   );
 }
 
-// A figure on a plinth, its head and shoulders under a veil with a
-// rippling hem.
+// A smooth skin through elliptical rings, bottom to top: [y, half-width,
+// half-depth, fold depth]. The folds are vertical creases in the cloth.
+type Ring = [y: number, w: number, d: number, fold: number];
+function drape(rings: Ring[], folds = 8): THREE.BufferGeometry {
+  const AROUND = 48;
+  const UP = 36;
+  const along = (k: number) =>
+    new THREE.CatmullRomCurve3(rings.map((r, i) => new THREE.Vector3(i, r[k], 0)), false, "centripetal");
+  const curves = [0, 1, 2, 3].map(along);
+  const pos: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= UP; i++) {
+    const [y, w, d, fold] = curves.map((c) => c.getPoint(i / UP).y);
+    for (let j = 0; j < AROUND; j++) {
+      const a = (j / AROUND) * Math.PI * 2;
+      const k = 1 + fold * Math.sin(a * folds);
+      pos.push(Math.cos(a) * w * k, y, Math.sin(a) * d * k);
+      if (i === UP) continue;
+      const p = i * AROUND + j;
+      const q = i * AROUND + ((j + 1) % AROUND);
+      index.push(p, p + AROUND, q, q, p + AROUND, q + AROUND);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+// A de Chirico mannequin on a plinth: a draped body and a blank egg of a
+// head, stitched where a face would be. Veil takes faces out of videos.
 function Statue({ poke }: { poke: Poke }) {
-  // Poked: the veiled figure sways once, as if a breeze went through.
+  // Poked: the figure sways once, as if a breeze went through.
   const figure = useRef<THREE.Group>(null);
   useFrame(() => {
     const k = progress(poke, 800);
@@ -168,44 +198,38 @@ function Statue({ poke }: { poke: Poke }) {
     figure.current.rotation.z = k === null ? 0 : 0.07 * wobble(k, 1.25, 1.8);
     figure.current.rotation.x = k === null ? 0 : 0.035 * wobble(k, 1, 1.8);
   });
-  const plinth = useMemo(() => new THREE.BoxGeometry(0.6, 0.35, 0.6), []);
-  const body = useMemo(
+  const plinth = useMemo(() => new THREE.BoxGeometry(0.66, 0.24, 0.66), []);
+  const robe = useMemo(
     () =>
-      new THREE.LatheGeometry(
-        [0.27, 0.24, 0.2, 0.14, 0.12, 0.001].map((r, i) => new THREE.Vector2(r, [0, 0.4, 0.8, 1.1, 1.2, 1.24][i])),
-        20,
-      ),
+      drape([
+        [0, 0.33, 0.25, 0.03],
+        [0.4, 0.29, 0.2, 0.02],
+        [0.78, 0.37, 0.19, 0],
+        [0.95, 0.36, 0.17, 0],
+        [1.05, 0.2, 0.12, 0],
+        [1.1, 0.07, 0.07, 0],
+        [1.11, 0.002, 0.002, 0],
+      ]),
     [],
   );
-  const veil = useMemo(() => {
-    // Bottom to top, so the lathe's faces and normals point outward.
-    const prof: [number, number][] = [
-      [0.3, 0.72],
-      [0.25, 0.95],
-      [0.2, 1.22],
-      [0.18, 1.4],
-      [0.12, 1.52],
-      [0.001, 1.55],
-    ];
-    const g = new THREE.LatheGeometry(
-      prof.map(([r, y]) => new THREE.Vector2(r, y)),
-      24,
-    );
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) > 0.73) continue;
-      const a = Math.atan2(p.getZ(i), p.getX(i));
-      p.setY(i, 0.72 + 0.06 * Math.sin(a * 5));
-    }
-    return g;
-  }, []);
+  const neck = useMemo(() => new THREE.CylinderGeometry(0.065, 0.08, 0.24, 14), []);
+  const head = useMemo(() => new THREE.SphereGeometry(1, 28, 20), []);
+  const seam = useMemo(() => new THREE.TorusGeometry(1, 0.055, 6, 48), []);
+  useEffect(() => () => seam.dispose(), [seam]);
   return (
     <group>
-      <Mesh geometry={plinth} material={MAT.marble} position={[0, 0.175, 0]} />
-      {/* Sways from its feet, on top of the plinth. */}
-      <group ref={figure} position={[0, 0.35, 0]}>
-        <Mesh geometry={body} material={MAT.marble} />
-        <Mesh geometry={veil} material={MAT.veil} />
+      <Mesh geometry={plinth} material={MAT.marble} position={[0, 0.12, 0]} />
+      {/* Sways from its feet, on top of the plinth; faces the first view. */}
+      <group ref={figure} position={[0, 0.24, 0]}>
+        <group rotation-y={Math.PI / 4}>
+          <Mesh geometry={robe} material={MAT.veil} />
+          <Mesh geometry={neck} material={MAT.marble} position={[0, 1.13, 0]} />
+          <group position={[0.02, 1.43, 0]} rotation-z={-0.2} scale={[0.185, 0.275, 0.2]}>
+            <Mesh geometry={head} material={MAT.veil} />
+            <mesh geometry={seam} material={MAT.shadow} rotation-y={Math.PI / 2} />
+            <mesh geometry={seam} material={MAT.shadow} rotation-x={Math.PI / 2} />
+          </group>
+        </group>
       </group>
     </group>
   );

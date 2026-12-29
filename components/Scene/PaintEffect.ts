@@ -6,8 +6,11 @@
 //
 // The prototype works in sRGB screen pixels; postprocessing hands effects
 // linear color in drawing-buffer pixels, so the shader converts both ways.
-// The canvas is transparent where the backdrop shows through: the weave is
-// scaled by alpha so empty sky stays empty.
+// The canvas is transparent where the backdrop shows through, and its color
+// is premultiplied. An edge pixel is therefore color × coverage in linear
+// light; encoding that product directly comes out too bright and draws a pale
+// outline around everything. So the shader works on the color itself and
+// multiplies the coverage back in after encoding, as the page composites it.
 
 import { BlendFunction, Effect } from "postprocessing";
 import * as THREE from "three";
@@ -34,9 +37,10 @@ void mainUv(inout vec2 uv) {
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec2 p = gl_FragCoord.xy / uDpr;
   float weave = sin(p.x * 1.9) * sin(p.y * 1.9) * 0.018 * uWeave;
-  vec3 c = paintToSRGB(max(inputColor.rgb, 0.0));
-  c = (c + weave * inputColor.a) * uTint;
-  outputColor = vec4(paintToLinear(clamp(c, 0.0, 1.0)), inputColor.a);
+  float a = clamp(inputColor.a, 0.0, 1.0);
+  vec3 c = paintToSRGB(max(inputColor.rgb / max(a, 1e-4), 0.0));
+  c = clamp((c + weave) * uTint, 0.0, 1.0) * a;
+  outputColor = vec4(paintToLinear(c), a);
 }
 `;
 

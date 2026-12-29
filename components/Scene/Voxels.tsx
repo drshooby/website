@@ -191,7 +191,7 @@ function build(world: World) {
   for (const kind of KINDS) {
     const geom = kindGeometry(world, kind);
     if (!geom) continue;
-    const mat = new THREE.MeshLambertMaterial({ color: TOP[kind], vertexColors: true });
+    const mat = new THREE.MeshLambertMaterial({ color: TOP[kind], vertexColors: true, shadowSide: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geom, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

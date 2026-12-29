@@ -24,8 +24,8 @@
   border: none;
   background: none;
   color: var(--plaque);
-  font-family: var(--font-serif);
-  font-size: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   cursor: pointer;
@@ -55,9 +55,11 @@
   background: var(--plaque);
 }
 
+/* In line with the works' own right edge (they're 40rem, centered), where a
+   plaque's close sits. */
 :global([data-sheet]) .close {
   position: static;
-  margin: 0;
+  margin: 0 max(0px, (100% - 40rem) / 2) 0 0;
   color: var(--ink);
 }
 

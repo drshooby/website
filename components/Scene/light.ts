@@ -101,5 +101,7 @@ export function toonRamp(): THREE.DataTexture {
   return ramp;
 }
 
+// Both sides cast: by default three draws only back faces into the shadow map,
+// and the far side of a thin round prop leaves its shadow's edge ragged.
 export const toon = (color: string, extra: THREE.MeshToonMaterialParameters = {}) =>
-  new THREE.MeshToonMaterial({ color, gradientMap: toonRamp(), ...extra });
+  new THREE.MeshToonMaterial({ color, gradientMap: toonRamp(), shadowSide: THREE.DoubleSide, ...extra });

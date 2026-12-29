@@ -3,32 +3,29 @@
 // The entrance: title card, descent, settled. The inline MODE_SCRIPT has
 // already put html[data-phase="title"] (and data-entrance full|short) on
 // the page before first paint when there is to be one; this hook takes it
-// from there. It walks data-phase forward, eases the camera's height offset
-// (read by the Scene's rig in useFrame) from OFFSET to 0 during the descent,
-// and lets any click or key skip straight to settled. The identity's own
+// from there. It walks data-phase forward, moves the piazza's pose (read by
+// the Scene in useFrame) from out of sight to in place during the descent,
+// with a quarter turn on a first visit, and lets any click or key skip
+// straight to settled. The identity's own
 // movement is CSS, keyed on data-phase.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SETTLED, entrancePose, type EntrancePose } from "@/lib/piazza/entrance";
 import { saveMemory } from "@/lib/piazza/memory";
 import type { Mode } from "@/lib/piazza/mode";
 
 export type Phase = "title" | "descent" | "settled";
 
-// World units of camera-target height at the title card: the camera looks
-// at the sky above the piazza, along the same isometric direction.
-const OFFSET = 14;
 // The identity's CSS move uses the same durations (Identity.module.css).
 const TIMING = {
-  full: { hold: 1200, descent: 1800 },
+  full: { hold: 1000, descent: 2200 },
   short: { hold: 0, descent: 900 },
 } as const;
 // The descent waits for the scene's first frame, but never longer than this
 // past the hold: a slow chunk shouldn't keep the title card up. Worst case
-// from mount: 1.2 + 2.5 + 1.8 = 5.5s, under the inline failsafe
+// from mount: 1.0 + 2.5 + 2.2 = 5.7s, under the inline failsafe
 // (ENTRANCE_FAILSAFE_MS).
 const READY_WAIT_MS = 2500;
-
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const root = () => document.documentElement.dataset;
 
@@ -54,14 +51,14 @@ export function useEntrance(mode: Mode | null, still = false) {
   const [phase, setPhase] = useState<Phase>(initialPhase);
   // Synchronous mirrors for input arriving before React re-renders.
   const settled = useRef(phase === "settled");
-  const offset = useRef(phase === "settled" ? 0 : OFFSET);
+  const pose = useRef<EntrancePose>(phase === "settled" ? SETTLED : entrancePose(0, root().entrance === "full"));
   // A press that skipped the entrance: its click must not also walk.
   const swallowClick = useRef(false);
   const ready = useRef(false);
   const onReady = useRef<(() => void) | null>(null);
 
   const finish = useCallback(() => {
-    offset.current = 0;
+    pose.current = SETTLED;
     if (root().phase !== "settled") root().phase = "settled";
     if (settled.current) return;
     settled.current = true;
@@ -86,7 +83,8 @@ export function useEntrance(mode: Mode | null, still = false) {
     // The page isn't the playable piazza (any more): no entrance.
     if (!active || still) return finish();
 
-    const timing = TIMING[root().entrance === "short" ? "short" : "full"];
+    const full = root().entrance !== "short";
+    const timing = TIMING[full ? "full" : "short"];
     let raf = 0;
     let wait: ReturnType<typeof setTimeout> | undefined;
 
@@ -101,7 +99,7 @@ export function useEntrance(mode: Mode | null, still = false) {
       const step = (now: number) => {
         if (settled.current) return;
         const t = Math.min(1, (now - start) / timing.descent);
-        offset.current = OFFSET * (1 - easeInOut(t));
+        pose.current = entrancePose(t, full);
         if (t < 1) raf = requestAnimationFrame(step);
         else finish();
       };
@@ -158,5 +156,5 @@ export function useEntrance(mode: Mode | null, still = false) {
     };
   }, [mode, still, finish]);
 
-  return { phase, settled, offset, sceneReady };
+  return { phase, settled, pose, sceneReady };
 }

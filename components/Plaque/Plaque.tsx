@@ -90,10 +90,6 @@ export function Plaque({ entry, headingLevel = 2, onClose }: PlaqueProps) {
     </button>
   );
 
-  const footer = onClose && (
-    <p className={styles.footer}>click outside to step back</p>
-  );
-
   if (entry.kind === "about") {
     return (
       <article
@@ -109,7 +105,6 @@ export function Plaque({ entry, headingLevel = 2, onClose }: PlaqueProps) {
           </Heading>
           <Prose paragraphs={entry.paragraphs} />
         </div>
-        {footer}
       </article>
     );
   }
@@ -184,7 +179,6 @@ export function Plaque({ entry, headingLevel = 2, onClose }: PlaqueProps) {
           <div className={styles.media}>{media}</div>
         </div>
       )}
-      {footer}
     </article>
   );
 }

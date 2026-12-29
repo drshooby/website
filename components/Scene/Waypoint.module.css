@@ -10,6 +10,13 @@
   height: 0;
   color: var(--gold);
   pointer-events: none;
+  animation: appear 0.5s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The diamond bobs; the plate holds still so it stays legible and clear
@@ -85,11 +92,12 @@
   transform: translateX(-50%);
 }
 
-/* Beside the diamond, level with its upper half: at r0 this is the gap
-   between the tower's foot and the statue, clear of arcade and tower. */
+/* Beside the diamond's upper tip. The broken column stands to its right,
+   its top level with the diamond's center at every size, so the plate has to
+   end above that. */
 .label[data-side="right"] {
-  left: 28px;
-  top: -26px;
+  left: 24px;
+  bottom: 12px;
 }
 
 .go,
@@ -137,6 +145,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mark,
   .bob {
     animation: none;
   }
