@@ -31,7 +31,7 @@ import { Plaque } from "@/components/Plaque";
 import { Game, type GameEvent } from "@/lib/piazza/game";
 import { loadMemory, saveMemory } from "@/lib/piazza/memory";
 import { PAINTING_QUERY, pickMode, type Mode } from "@/lib/piazza/mode";
-import { unreachableLine } from "@/lib/piazza/speech";
+import { POKED_LINE, unreachableLine } from "@/lib/piazza/speech";
 import { nextStep, type TutorialEvent, type TutorialStep } from "@/lib/piazza/tutorial";
 import { World } from "@/lib/piazza/world";
 import { entryForLandmark } from "@/text/collection";
@@ -228,6 +228,8 @@ export function Piazza() {
         } else if (e.type === "unreachable") {
           // The cat says it, in a bubble (Scene's `speech`).
           say(unreachableLine(game.world.landmarks[e.landmark]));
+        } else if (e.type === "poked") {
+          say(POKED_LINE);
         } else if (e.type === "turned") {
           tutorial({ type: "turned" });
         }

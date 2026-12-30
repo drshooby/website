@@ -262,13 +262,17 @@ function Piazza3D({
   const theta = () => game.theta - ((entrance?.current.turn ?? 0) * Math.PI) / 2;
   useFrame(() => {
     if (group.current) group.current.rotation.y = groupRotationY(theta());
+    // As in the Picker: a turn or an overlay drops the hover until the
+    // pointer moves again.
+    if (over.current.cat && (game.busy || !allowed())) onHoverCat(false);
   });
 
-  // The pointer cursor: over a walkable tile or a landmark, while input is on.
-  const over = useRef({ node: false, landmark: false });
+  // The pointer cursor: over a walkable tile, a landmark or the cat, while
+  // input is on.
+  const over = useRef({ node: false, landmark: false, cat: false });
   const allowed = useCallback(() => (canInput ? canInput() : true), [canInput]);
   const syncCursor = useCallback(() => {
-    const on = allowed() && (over.current.node || over.current.landmark);
+    const on = allowed() && (over.current.node || over.current.landmark || over.current.cat);
     document.body.style.cursor = on ? "pointer" : "";
   }, [allowed]);
   const onHoverNode = useCallback(
@@ -277,6 +281,13 @@ function Piazza3D({
       syncCursor();
     },
     [syncCursor],
+  );
+  const onHoverCat = useCallback(
+    (on: boolean) => {
+      over.current.cat = on && !game.busy;
+      syncCursor();
+    },
+    [game, syncCursor],
   );
   useEffect(() => {
     over.current.landmark = hoverLandmark !== null;
@@ -307,7 +318,18 @@ function Piazza3D({
         }
         onHover={interactive ? (i) => onHoverLandmark?.(i !== null && allowed() ? i : null) : undefined}
       />
-      <CatMesh game={game} dozing={!interactive} />
+      <CatMesh
+        game={game}
+        dozing={!interactive}
+        onPoke={
+          interactive
+            ? () => {
+                if (allowed()) game.poke();
+              }
+            : undefined
+        }
+        onHover={interactive ? onHoverCat : undefined}
+      />
       {/* The waypoint already names its landmark. */}
       {interactive && hoverLandmark !== null && hoverLandmark !== waypoint?.landmark && (
         <LandmarkLabel game={game} i={hoverLandmark} />

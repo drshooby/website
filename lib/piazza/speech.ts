@@ -3,6 +3,9 @@
 
 import { Prop, type Landmark } from "./world";
 
+// The cat's answer to a click on it, or on the tile it's already on.
+export const POKED_LINE = "Meow.";
+
 const NUDGE = "Try turning the world?";
 
 // unreachableLine is the cat's line when a walk has no way there from the
