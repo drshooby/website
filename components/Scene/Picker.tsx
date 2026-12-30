@@ -4,7 +4,8 @@
 // (an isometric screen point fixes rx - z, ry - z whatever the height), so
 // the hit point is taken into the world group's frame, back to engine
 // coordinates, and keyed for the current quarter turn. Hovering a walkable
-// key draws a faint rhombus on its top face; clicking it walks the cat.
+// key draws a faint rhombus on its top face; clicking it walks the cat. The
+// tile the cat is on is not one of them.
 // Nothing reacts while the game is busy or input is off (an overlay is open).
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -40,13 +41,13 @@ export function Picker({ game, canInput, onHoverNode, children }: PickerProps) {
     onHoverNode(key !== null);
   };
 
-  // The walkable key under a hit, or null.
+  // The key under a hit that the cat can be sent to, or null.
   const keyUnder = (e: ThreeEvent<PointerEvent | MouseEvent>): Key | null => {
     const g = group.current;
-    if (!g || game.busy || !canInput()) return null;
+    if (!g || !canInput()) return null;
     const p = g.worldToLocal(local.current.copy(e.point));
     const key = keyAtPoint(fromThree([p.x, p.y, p.z]), game.rot & 3);
-    return game.nodes.get(key)?.walkable ? key : null;
+    return game.clickable(key) ? key : null;
   };
 
   // A rotation or a walk moves the world under a resting pointer, and an

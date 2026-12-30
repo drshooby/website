@@ -3,7 +3,7 @@
 
 import { Prop, type Landmark } from "./world";
 
-// The cat's answer to a click on it, or on the tile it's already on.
+// The cat's answer to a click on it.
 export const POKED_LINE = "Meow.";
 
 const NUDGE = "Try turning the world?";

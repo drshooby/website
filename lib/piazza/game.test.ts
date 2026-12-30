@@ -100,11 +100,14 @@ describe("Game", () => {
     expect(g.cat.walking).toBe(false);
   });
 
-  test("clicking the tile the cat is on pokes it, at every angle", () => {
+  test("clicking the tile the cat is on does nothing, at every angle", () => {
     const g = new Game(new World());
     for (let i = 0; i < 4; i++) {
-      g.clickKey(keyOf(g.cat.cell, g.rot & 3));
-      expect(g.tick(DT)).toEqual([{ type: "poked" }]);
+      const under = keyOf(g.cat.cell, g.rot & 3);
+      expect(g.nodes.get(under)?.walkable).toBe(true);
+      expect(g.clickable(under)).toBe(false);
+      g.clickKey(under);
+      expect(g.tick(DT)).toEqual([]);
       expect(g.cat.walking).toBe(false);
       g.turn(1);
       for (let j = 0; j < 2000 && g.busy; j++) g.tick(DT);
