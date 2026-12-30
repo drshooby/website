@@ -16,7 +16,7 @@
 // sleeps, perfectly still.
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree, type RootState } from "@react-three/fiber";
+import { useFrame, useThree, type RootState, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { catWorldPos } from "@/lib/piazza/cat";
 import type { Game } from "@/lib/piazza/game";
@@ -174,7 +174,8 @@ function useCatGeometry() {
     );
     const eye = new THREE.SphereGeometry(0.014, 8, 6);
     const shadow = teardrop();
-    return { body, head, ear, leg, tail, eye, shadow };
+    const hit = new THREE.BoxGeometry(0.38, 0.3, 0.16).translate(0, 0.15, 0);
+    return { hit, body, head, ear, leg, tail, eye, shadow };
   }, []);
   const mat = useMemo(
     () => ({
@@ -248,7 +249,15 @@ function heading(game: Game): [number, number] | null {
   return [wx, wy]; // engine x, y are three x, z
 }
 
-export function CatMesh({ game, dozing = false }: { game: Game; dozing?: boolean }) {
+type CatMeshProps = {
+  game: Game;
+  dozing?: boolean;
+  // Interactive scenes only: the cat was clicked, or the pointer is over it.
+  onPoke?: () => void;
+  onHover?: (on: boolean) => void;
+};
+
+export function CatMesh({ game, dozing = false, onPoke, onHover }: CatMeshProps) {
   const root = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const look = useRef(new THREE.Vector3());
@@ -348,7 +357,17 @@ export function CatMesh({ game, dozing = false }: { game: Game; dozing?: boolean
     <>
     {/* Not scaled with the cat: its length is in tiles, as in the prototype. */}
     <mesh ref={shadow} geometry={geo.shadow} material={shade.material} renderOrder={1} />
-    <group ref={root} scale={SCALE}>
+    {/* The cat takes its own clicks, so they never fall through to a tile
+        behind it. */}
+    <group
+      ref={root}
+      scale={SCALE}
+      onClick={onPoke ? (e: ThreeEvent<MouseEvent>) => (e.stopPropagation(), onPoke()) : undefined}
+      onPointerMove={onHover ? (e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onHover(true)) : undefined}
+      onPointerOut={onHover ? () => onHover(false) : undefined}
+    >
+      {/* Never drawn, only hit: fills the gaps between the legs. */}
+      <mesh geometry={geo.hit} visible={false} />
       <mesh geometry={geo.body} material={mat.fur} position={[0, BODY_Y, 0]} />
       {/* Head up and forward on a short neck line, ears pricked. */}
       <mesh geometry={geo.head} material={mat.fur} position={HEAD} scale={[1.05, 0.92, 0.95]} />

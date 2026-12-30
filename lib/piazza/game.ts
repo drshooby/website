@@ -23,6 +23,7 @@ import {
 export type GameEvent =
   | { type: "arrived"; landmark: number }
   | { type: "unreachable"; landmark: number } // -1: a tile, not a landmark
+  | { type: "poked" } // the cat, or the tile it's on, was clicked
   | { type: "turned"; rot: number }; // rot & 3 after settling
 
 export class Game {
@@ -59,7 +60,18 @@ export class Game {
     if (this.busy || !this.nodes.get(key)?.walkable) {
       return;
     }
+    if (key === keyOf(this.cat.cell, this.rot & 3)) {
+      this.poke();
+      return;
+    }
     this.goTo(key, -1);
+  }
+
+  // poke is a click on the cat itself.
+  poke() {
+    if (!this.busy) {
+      this.events.push({ type: "poked" });
+    }
   }
 
   goToLandmark(i: number) {

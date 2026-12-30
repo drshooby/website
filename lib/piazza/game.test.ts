@@ -100,6 +100,27 @@ describe("Game", () => {
     expect(g.cat.walking).toBe(false);
   });
 
+  test("clicking the tile the cat is on pokes it, at every angle", () => {
+    const g = new Game(new World());
+    for (let i = 0; i < 4; i++) {
+      g.clickKey(keyOf(g.cat.cell, g.rot & 3));
+      expect(g.tick(DT)).toEqual([{ type: "poked" }]);
+      expect(g.cat.walking).toBe(false);
+      g.turn(1);
+      for (let j = 0; j < 2000 && g.busy; j++) g.tick(DT);
+    }
+  });
+
+  test("poking the cat makes it answer, but not mid-walk", () => {
+    const g = new Game(new World());
+    g.poke();
+    expect(g.tick(DT)).toEqual([{ type: "poked" }]);
+    g.goToLandmark(4);
+    g.poke();
+    expect(g.tick(DT)).toEqual([]);
+    expect(g.cat.walking).toBe(true);
+  });
+
   test("a turn that hides the cat walks it out instead of jumping", () => {
     // Every (walkable cell, rotation, turn) where the turn leaves the cat's
     // tile hidden (e.g. the tower swinging in front of it): the cat must
