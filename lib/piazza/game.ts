@@ -23,7 +23,7 @@ import {
 export type GameEvent =
   | { type: "arrived"; landmark: number }
   | { type: "unreachable"; landmark: number } // -1: a tile, not a landmark
-  | { type: "poked" } // the cat, or the tile it's on, was clicked
+  | { type: "poked" } // the cat was clicked
   | { type: "turned"; rot: number }; // rot & 3 after settling
 
 export class Game {
@@ -56,12 +56,14 @@ export class Game {
     return true;
   }
 
+  // clickable: a tile to walk to right now. Not the one the cat is on; there,
+  // only the cat itself answers (poke).
+  clickable(key: Key): boolean {
+    return !this.busy && !!this.nodes.get(key)?.walkable && key !== keyOf(this.cat.cell, this.rot & 3);
+  }
+
   clickKey(key: Key) {
-    if (this.busy || !this.nodes.get(key)?.walkable) {
-      return;
-    }
-    if (key === keyOf(this.cat.cell, this.rot & 3)) {
-      this.poke();
+    if (!this.clickable(key)) {
       return;
     }
     this.goTo(key, -1);
